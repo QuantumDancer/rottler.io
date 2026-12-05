@@ -1,8 +1,9 @@
 # CLAUDE.md
 
 The personal website of Benjamin Rottler (rottler.io): a fully static Astro 7
-site on AWS S3 + CloudFront, rebuilding the Cloud Resume Challenge-era site at
-`/home/benjamin/Code/rottler.io-legacy`.
+site on AWS S3 + CloudFront, rebuilding the Cloud Resume Challenge-era site
+(archived on GitHub as `QuantumDancer/rottler.io-legacy`; its AWS accounts are
+closed).
 
 ## Layout and status
 
