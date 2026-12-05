@@ -1,7 +1,7 @@
 # The contract the deploy tooling reads: the Makefile's `build` and
 # scripts/deploy.sh locally, and deploy CI's `ci-release` role via
 # `terraform_remote_state`. Renaming one breaks the other side, so these names
-# stay put. The first three match envs/dev's.
+# stay put.
 
 output "website_bucket_id" {
   description = "Deploy target for `aws s3 sync` of the built Astro site"

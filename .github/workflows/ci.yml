@@ -49,14 +49,15 @@ jobs:
 
   # One matrix entry per Terraform root under infra/envs/. Hard-coded on
   # purpose, matching the Makefile's explicitly-named environments: a new root
-  # adds its line here. Each entry reports as its own check (`infra (dev)`), so
-  # a new root's check also has to be added to the `main` ruleset.
+  # adds its line here. Each entry reports as its own check
+  # (`infra (website)`), so a new root's check also has to be added to the
+  # `main` ruleset.
   infra:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        env: [dev, shared-services, shared-services-bootstrap, website, website-bootstrap]
+        env: [shared-services, shared-services-bootstrap, website, website-bootstrap]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -62,7 +62,7 @@ provider "aws" {
 locals {
   domain_name = "rottler.io"
 
-  # Names the CloudFront log bucket, as on dev.
+  # Names the CloudFront log bucket.
   project_name = "rottler-io"
 
   default_tags = {

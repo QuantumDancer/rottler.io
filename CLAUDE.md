@@ -8,9 +8,9 @@ site on AWS S3 + CloudFront, rebuilding the Cloud Resume Challenge-era site at
 
 - `frontend/` — the Astro site.
 - `infra/` — Terraform: reusable `modules/`, one root per environment under
-  `envs/`. Only `envs/dev` exists: the site is live at dev.rottler.io in the
-  legacy dev account, an **interim** validation stage. The target is prod-only
-  under a new account structure.
+  `envs/`, two per AWS account: `website` serves rottler.io and
+  `shared-services` holds the rottler.io zone, each beside a `-bootstrap` root
+  for that account's state and the identities other accounts and CI assume.
 - `project/` — gitignored private knowledge base. `project/direction.md` is the
   source of truth for goals, settled decisions, target AWS topology, and open
   items; read it before planning any work. `project/design/v1/` holds the
@@ -51,7 +51,7 @@ can bypass the ruleset as admin; agents don't.
 ## Infra operations
 
 All AWS work runs through the root `Makefile`, scoped to one environment via
-`ENV=` (default `dev`):
+`ENV=` (required; there is no default):
 
 - Changes go plan-file first: `make tf-plan` writes `<env>.tfplan`, that exact
   file is reviewed, then `make tf-apply` applies it.
@@ -64,8 +64,7 @@ All AWS work runs through the root `Makefile`, scoped to one environment via
   environment (Benjamin approves) and is skipped when nothing changes.
   `release` then runs `make release ENV=website`. Each job assumes its own
   role from `website-bootstrap`; the role ARNs are GitHub secrets, never
-  variables. Bootstrap roots stay local-only, as do `envs/dev` and
-  `envs/shared-services`.
+  variables. Bootstrap roots stay local-only, as does `envs/shared-services`.
 - Each root's `.terraform.lock.hcl` is the provider pin; run `terraform init`
   without `-upgrade`. Renovate proposes provider and lockfile bumps as PRs; a
   bump to a new major lands only with a no-changes plan before it and a plan
