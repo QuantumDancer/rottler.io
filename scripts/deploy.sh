@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Publish the built Astro site to an environment's S3 bucket and invalidate its
-# CloudFront distribution. Invoked as `make deploy ENV=dev`; see the Makefile.
+# CloudFront distribution. Invoked as `make deploy ENV=website`; see the Makefile.
 #
 # This is a port of the legacy repo's `astro-deploy` GitHub action, with the
 # safety rails it lacked. Those rails exist because `aws s3 sync --delete` is

@@ -1,9 +1,10 @@
 # Local-first operations for rottler.io.
 #
-# Every target is scoped to one environment, selected with ENV (default dev):
+# Every target except help, lint and fmt is scoped to one environment, a root
+# under infra/envs/, selected with ENV:
 #
-#     make plan ENV=dev
-#     make build deploy ENV=dev
+#     make tf-plan ENV=shared-services
+#     make release ENV=website
 #
 # There is deliberately no target that operates on "all environments" — the
 # blast radius of a deploy is meant to be one explicitly named site.
@@ -12,7 +13,18 @@
 # that what runs in CI is what runs locally. Tool versions for both come from
 # the repo-root mise.toml.
 
-ENV ?= dev
+# No default ENV: the roots span two accounts, and a default would make a
+# forgotten `ENV=` silently target whichever root it named. The check runs at
+# parse time, so it fires before any recipe. It lists the targets that are
+# exempt rather than those that need ENV, so a new target is guarded unless it
+# is added here on purpose. A bare `make` runs help.
+NO_ENV_TARGETS := help lint fmt
+ENV_GOALS := $(filter-out $(NO_ENV_TARGETS),$(MAKECMDGOALS))
+ifneq ($(ENV_GOALS),)
+ifeq ($(ENV),)
+$(error ENV is required, e.g. `make $(firstword $(ENV_GOALS)) ENV=website`. Environments: $(notdir $(wildcard infra/envs/*)))
+endif
+endif
 
 TF_DIR := infra/envs/$(ENV)
 
@@ -35,13 +47,13 @@ endef
 .PHONY: help check-init check lint fmt tf-init tf-plan tf-apply build deploy release
 
 help:
-	@echo "Targets (ENV=$(ENV)):"
+	@echo "Targets (all but help, lint and fmt need ENV=, one of: $(notdir $(wildcard infra/envs/*))):"
 	@echo "  check-init  init without the state backend, so check runs credential-free"
 	@echo "  check       fmt-check, validate, and tflint the Terraform"
 	@echo "  lint        shellcheck the shell scripts, actionlint the workflows"
 	@echo "  fmt         rewrite Terraform files to canonical format"
 	@echo "  tf-init     initialise the environment's Terraform working directory"
-	@echo "  tf-plan     plan into $(TF_DIR)/$(ENV).tfplan"
+	@echo "  tf-plan     plan into infra/envs/<env>/<env>.tfplan"
 	@echo "  tf-apply    apply that saved plan file"
 	@echo "  build       build the Astro site with SITE_URL from Terraform"
 	@echo "  deploy      sync frontend/dist to S3 and invalidate CloudFront"
@@ -99,8 +111,8 @@ tf-apply:
 
 # SITE_URL comes from the environment's own Terraform output, so the sitemap,
 # RSS feed, and canonical URLs in the artefact always match the host it is about
-# to be published to. Building for dev with the prod default would advertise
-# rottler.io URLs from dev.rottler.io.
+# to be published to: an environment on another host must not advertise
+# rottler.io URLs.
 build:
 	$(load_env)
 	SITE_URL=$$(terraform -chdir=$(TF_DIR) output -raw site_url) npm --prefix frontend run build

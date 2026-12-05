@@ -32,10 +32,10 @@ Everything that touches AWS runs through the root `Makefile`, scoped to one
 environment with `ENV=` (`make help` lists every target):
 
 ```sh
-make check   ENV=dev   # terraform fmt, validate, and tflint
-make tf-plan ENV=dev   # write the plan to infra/envs/dev/dev.tfplan
-make tf-apply ENV=dev  # apply exactly that reviewed plan file
-make release ENV=dev   # build with the environment's SITE_URL, then deploy
+make check   ENV=shared-services  # terraform fmt, validate, and tflint
+make tf-plan ENV=shared-services  # write the plan to infra/envs/shared-services/shared-services.tfplan
+make tf-apply ENV=shared-services # apply exactly that reviewed plan file
+make release ENV=website          # build with the environment's SITE_URL, then deploy
 ```
 
 CI runs on every pull request and push to `main` without any AWS access: the
