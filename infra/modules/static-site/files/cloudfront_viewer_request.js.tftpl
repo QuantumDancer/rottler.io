@@ -64,9 +64,14 @@ function handler(event) {
 // (`?draft`) comes back as `?draft=`, which no page on a static site can tell
 // apart.
 //
-// Values are passed through as CloudFront presents them, without re-encoding.
-// TODO: confirm on the first real alternate host (www at cutover) that a
-// percent-encoded value such as `?q=a%20b` survives the redirect unchanged.
+// Values are passed through as CloudFront presents them, without re-encoding,
+// and a percent-encoded value survives the redirect unchanged: `?q=a%20b`
+// arrives at the canonical host as `?q=a%20b`.
+//
+// Parameter order is not kept: the object groups repeated names together, so
+// `?q=a%20b&tag=x&tag=y` can come back as `?tag=x&tag=y&q=a%20b`. That's
+// acceptable here: a static site has no server reading the query, and nothing
+// on it depends on parameter order.
 function queryString(querystring) {
   var pairs = [];
   for (var name in querystring) {
