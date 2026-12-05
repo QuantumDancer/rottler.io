@@ -1,13 +1,13 @@
 # ==============================================================================
-# DNSSEC signing
+# DNSSEC: zone signing and the DS at .io
 # ==============================================================================
 #
-# The zone signs from creation, before anything delegates to it. With no DS at
-# .io pointing at it, validating resolvers treat it as insecure, so signing
-# early is harmless and lets the setup be checked (`dig +dnssec`, KSK
-# `ACTIVE`) well ahead of the cutover. A signed-to-signed move isn't possible
-# (Route 53 has no multi-signer), so there is an unsigned window between the old
-# DS's removal and the new one's publication either way.
+# Two halves of one chain of trust: Route 53 signs the zone with a KSK backed
+# by a KMS key, and the DS record at .io vouches for that KSK. Signing alone
+# is harmless (with no DS, validating resolvers treat the zone as insecure),
+# so the zone can sign before anything delegates to it. The DS is what turns
+# validation on, and it may only exist while every resolver reaches this zone:
+# one still following a cached delegation to an unsigned zone would SERVFAIL.
 #
 # `prevent_destroy` on the key and the KSK: once the DS is published, losing
 # either makes the whole domain fail validation (SERVFAIL for every validating
@@ -76,4 +76,31 @@ resource "aws_route53_hosted_zone_dnssec" "rottler_io" {
   # Referencing the KSK (not just the zone) orders signing after the KSK
   # exists, and on destroy, unsigning before the KSK goes.
   hosted_zone_id = aws_route53_key_signing_key.rottler_io.hosted_zone_id
+}
+
+# The DS record at .io, published through the registrar. The registration lives
+# in this account, so the provider that holds the zone also holds the domain.
+#
+# The attributes come straight from the KSK, so the DS can't drift from the
+# key it vouches for. A KSK rotation is still a hand-run procedure: the KSK's
+# `prevent_destroy` refuses any plan that would replace it, and a rotation
+# adds a second KSK whose DS must be published alongside this one before the
+# old key goes.
+#
+# No `prevent_destroy`, unlike the key and the KSK: deleting the DS is the
+# rollback. Once the DS TTL expires the domain is insecure rather than broken,
+# provided the zone keeps signing until then.
+resource "aws_route53domains_delegation_signer_record" "rottler_io" {
+  domain_name = local.domain_name
+
+  signing_attributes {
+    algorithm  = aws_route53_key_signing_key.rottler_io.signing_algorithm_type
+    flags      = aws_route53_key_signing_key.rottler_io.flag
+    public_key = aws_route53_key_signing_key.rottler_io.public_key
+  }
+
+  # A DS for a zone that isn't signing makes every validating resolver
+  # SERVFAIL. This orders the DS after signing is on when creating, and its
+  # removal before signing is turned off when destroying.
+  depends_on = [aws_route53_hosted_zone_dnssec.rottler_io]
 }
